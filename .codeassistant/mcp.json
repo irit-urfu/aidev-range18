@@ -4,6 +4,9 @@
       "type": "stdio",
       "command": "cmd",
       "args": ["/c", "npx", "-y", "figma-console-mcp@1.46.0"],
+      "env": {
+        "FIGMA_WS_HOST": "127.0.0.1"
+      },
       "timeout": 300
     }
   }
