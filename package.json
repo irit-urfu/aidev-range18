@@ -3,14 +3,25 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "24.x"
+    "node": ">=24.7.0 <25"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-reporter=spec"
+    "test": "node --test --test-reporter=spec tests/unit/*.test.ts",
+    "test:integration": "node scripts/test-integration.ts"
   },
   "devDependencies": {
     "@types/node": "24.12.2",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "@types/smtp-server": "3.5.13",
+    "smtp-server": "3.21.11",
     "typescript": "6.0.2"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "fastify": "5.12.9",
+    "nodemailer": "10.6.6",
+    "pg": "8.23.1"
   }
 }

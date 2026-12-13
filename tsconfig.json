@@ -10,5 +10,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["apps/api/src/**/*.ts", "tests/unit/**/*.ts"]
+  "include": ["apps/api/src/**/*.ts", "packages/**/*.ts", "scripts/**/*.ts", "tests/unit/**/*.ts", "tests/integration/**/*.ts"]
 }
