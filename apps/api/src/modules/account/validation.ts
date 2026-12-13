@@ -1,7 +1,9 @@
+import { minimumPasswordLength } from "../../../../../packages/contracts/account.ts";
 import type { Registration } from "../../../../../packages/contracts/account.ts";
 
 const emailAtom = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+$/;
 const dnsLabel = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+const minimumPasswordPattern = new RegExp(`^.{${minimumPasswordLength}}`, "su");
 
 export function bodyObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -32,14 +34,13 @@ export function readRegistration(input: unknown): { value: Registration } | { fi
   const password = typeof body.password === "string" ? body.password : "";
   const fields: Record<string, string> = {};
   const nameLength = [...name].length;
-  const passwordLength = [...password].length;
   if (nameLength < 1 || nameLength > 80 || name.includes("\0")) {
     fields.name = "INVALID_NAME";
   }
   if (!email) {
     fields.email = "INVALID_EMAIL";
   }
-  if (passwordLength < 15 || passwordLength > 128) {
+  if (!minimumPasswordPattern.test(password)) {
     fields.password = "INVALID_PASSWORD";
   }
   if (Object.keys(fields).length || !email) {

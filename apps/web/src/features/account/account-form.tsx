@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { minimumPasswordLength } from "../../../../../packages/contracts/account.ts";
 import { accountApi, AccountRequestError } from "../../shared/account-api.ts";
 
 const retryMessage = "Не удалось отправить форму. Попробуйте ещё раз";
@@ -13,7 +14,7 @@ const messages: Record<string, string> = {
 const fieldMessages: Record<string, string> = {
   INVALID_NAME: "Введите имя длиной от 1 до 80 символов",
   INVALID_EMAIL: "Введите корректный адрес электронной почты",
-  INVALID_PASSWORD: "Введите пароль длиной от 15 до 128 символов",
+  INVALID_PASSWORD: `Введите пароль длиной от ${minimumPasswordLength} символов`,
 };
 
 export function AccountForm({ mode }: { mode: "register" | "login" }) {

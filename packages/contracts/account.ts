@@ -15,6 +15,8 @@ export interface ApiError {
   };
 }
 
+export const minimumPasswordLength = 8;
+
 export const authPath = {
   register: "/api/v1/auth/register",
   confirm: "/api/v1/auth/confirm-email",

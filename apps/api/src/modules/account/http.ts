@@ -60,7 +60,7 @@ export function registerAccountHttp(
     const input = bodyObject(request.body);
     const email = readEmail(input.email);
     const password = input.password;
-    if (!email || typeof password !== "string" || [...password].length > 128) {
+    if (!email || typeof password !== "string") {
       return sendError(reply, 400, "VALIDATION_FAILED");
     }
     const result = await sessions.login(email, password);
