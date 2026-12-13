@@ -2,10 +2,8 @@
 	"mcpServers": {
 		"figma-console": {
 			"type": "stdio",
-			"command": "cmd",
+			"command": "npx",
 			"args": [
-				"/c",
-				"npx",
 				"-y",
 				"figma-console-mcp@1.46.0"
 			],
