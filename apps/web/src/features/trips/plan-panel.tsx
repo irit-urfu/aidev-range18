@@ -3,9 +3,12 @@ import type { FormEvent } from "react";
 import type { Place, TripView } from "../../../../../packages/contracts/travel.ts";
 import { travelApi } from "../../shared/travel-api.ts";
 import { dayLabel, useAttemptKey } from "./helpers.ts";
+import { FieldMessage, fieldAria } from "./field-message.tsx";
 import type { TripAction } from "./trip-details.tsx";
 
-export function PlanPanel({ view, pending, act }: { view: TripView; pending: boolean; act: TripAction }) {
+export function PlanPanel({ view, pending, act, fields }: {
+  view: TripView; pending: boolean; act: TripAction; fields: Record<string, string>;
+}) {
   const { trip, plan, access } = view;
   const creator = access.role === "creator";
   const [day, setDay] = useState(plan.days[0]?.date ?? trip.startDate);
@@ -47,9 +50,11 @@ export function PlanPanel({ view, pending, act }: { view: TripView; pending: boo
   }
 
   return <section className="trip-section">
-    <label className="trip-select">День<select value={day} onChange={(event) => setDay(event.target.value)}>
+    <label className="trip-select">День<select value={day} onChange={(event) => setDay(event.target.value)}
+      {...fieldAria("plan-day-error", fields.date)}>
       {plan.days.map(({ date }) => <option key={date} value={date}>{dayLabel(date)}</option>)}
     </select></label>
+    <FieldMessage id="plan-day-error" message={fields.date} />
     {!current?.entries.length && <p>На этот день пока ничего не запланировано</p>}
     {current && current.entries.length > 0 && <ol className="trip-list">
       {current.entries.map(({ id, place }, index) => <li className="trip-item" key={id}>
@@ -73,10 +78,11 @@ export function PlanPanel({ view, pending, act }: { view: TripView; pending: boo
       {!places && !placesError && <p role="status">Загружаем каталог…</p>}
       {places?.length === 0 && <p>В каталоге пока нет мест</p>}
       {places && places.length > 0 && <form className="trip-form" onSubmit={add}>
-        <label>Место<select name="place" required defaultValue="">
+        <label>Место<select name="place" required defaultValue="" {...fieldAria("plan-place-error", fields.placeId)}>
           <option value="" disabled>Выберите место</option>
           {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
         </select></label>
+        <FieldMessage id="plan-place-error" message={fields.placeId} />
         <button type="submit" disabled={pending}>Добавить в план</button>
       </form>}
     </section>}

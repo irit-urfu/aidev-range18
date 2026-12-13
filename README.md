@@ -10,9 +10,9 @@
 createdb -h 127.0.0.1 -U postgres go_russia_test
 $env:LAB9_TEST_DATABASE_URL = 'postgresql://postgres@127.0.0.1:5432/go_russia_test'
 # Если OpenSSL отсутствует в PATH, укажите путь к openssl.exe в LAB9_OPENSSL.
-npm ci
-npm run build
-npm run demo:account
+npm.cmd ci
+npm.cmd run build
+npm.cmd run demo:account
 ```
 
 Стенд поднимает HTTPS и тестовый приёмник SMTP. Миграции и фикстуры применяются в новой изолированной схеме. При штатном завершении демонстрационная схема удаляется. Сертификат локального HTTPS самоподписанный.
@@ -29,15 +29,15 @@ npm run demo:account
 Перед запуском Playwright остановите ручной стенд. Тесты поднимут свою HTTPS-среду на порту 4177 и создадут отдельную схему PostgreSQL.
 
 ```powershell
-npm run typecheck
-npm test
-npm run test:integration
-npm run build
-npx playwright install chromium
-npm run test:e2e
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run test:integration
+npm.cmd run build
+npx.cmd playwright install chromium
+npm.cmd run test:e2e
 ```
 
-Для дополнительного прогона установите `npx playwright install firefox webkit` и задайте `LAB10_BROWSER=firefox` или `LAB10_BROWSER=webkit`. Для уже установленного Google Chrome используйте `LAB10_BROWSER=chrome`. [Результаты и ограничения проверок](lab/lab10/acceptance.md)
+Для дополнительного прогона установите `npx.cmd playwright install firefox webkit` и задайте `$env:LAB10_BROWSER = 'firefox'` или `$env:LAB10_BROWSER = 'webkit'`. Для установленного Google Chrome используйте значение `chrome`. В оболочках macOS и Linux команды npm и npx запускаются без суффикса `.cmd`. [Результаты и ограничения проверок](lab/lab10/acceptance.md)
 
 ## Маршрут показа ДЗ 10
 

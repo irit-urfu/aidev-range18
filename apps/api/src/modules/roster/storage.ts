@@ -59,7 +59,10 @@ export async function addMember(db: Queryable, tripId: string, input: MemberInpu
     SELECT $1, trip_id, $3, $4, $5, next_position FROM rosters WHERE trip_id = $2
     ON CONFLICT DO NOTHING
   `, [id, tripId, account?.accountId ?? null, name, name.toLowerCase()]);
-  if (!result.rowCount) throw new TravelError(409, "DUPLICATE_MEMBER");
+  if (!result.rowCount) {
+    const field = input.kind === "account" ? "email" : "name";
+    throw new TravelError(409, "DUPLICATE_MEMBER", { [field]: "DUPLICATE_MEMBER" });
+  }
   await db.query("UPDATE rosters SET next_position = next_position + 1 WHERE trip_id = $1", [tripId]);
   return { id };
 }

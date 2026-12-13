@@ -4,17 +4,21 @@ import type { Expense, TripView } from "../../../../../packages/contracts/travel
 import { travelApi } from "../../shared/travel-api.ts";
 import { amountInput, money, parseAmount, useAttemptKey } from "./helpers.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { FieldMessage, fieldAria } from "./field-message.tsx";
 import type { TripAction } from "./trip-details.tsx";
 
 type ExpenseForm = { editing?: Expense };
 
-export function ExpensesPanel({ view, pending, act }: { view: TripView; pending: boolean; act: TripAction }) {
+export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
+  view: TripView; pending: boolean; act: TripAction; fields: Record<string, string>; openRoster: () => void;
+}) {
   const { trip, roster, expenses, access } = view;
   const [form, setForm] = useState<ExpenseForm>();
   const [deleting, setDeleting] = useState<Expense>();
-  const [error, setError] = useState("");
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const keys = useAttemptKey();
   const members = new Map(roster.members.map(({ id, name }) => [id, name]));
+  const messages = { ...fields, ...localErrors };
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,12 +26,14 @@ export function ExpensesPanel({ view, pending, act }: { view: TripView; pending:
     const title = String(data.get("title") ?? "").trim();
     const amountKop = parseAmount(String(data.get("amount") ?? ""));
     const memberIds = data.getAll("members").map(String);
+    const invalid: Record<string, string> = {};
+    if (!title) invalid.title = "Введите название расхода";
+    if (!amountKop) invalid.amountKop = "Введите положительную сумму с точностью до копейки";
+    if (!memberIds.length) invalid.memberIds = "Выберите участников разделения";
+    setLocalErrors(invalid);
     if (!title || !amountKop || !memberIds.length) {
-      setError(!title ? "Введите название расхода" : !amountKop
-        ? "Введите положительную сумму с точностью до копейки" : "Выберите участников разделения");
       return;
     }
-    setError("");
     const input = { title, amountKop, memberIds };
     const editing = form?.editing;
     void act(
@@ -39,20 +45,31 @@ export function ExpensesPanel({ view, pending, act }: { view: TripView; pending:
   }
 
   function openForm(editing?: Expense) {
-    setError("");
+    setLocalErrors({});
     keys.clear();
     setForm({ editing });
   }
 
   return <section className="trip-section">
     <p className="trip-total"><strong>Всего расходов</strong> {money(expenses.totalKop)}</p>
-    {!roster.locked && <p>Подтвердите состав во вкладке «Участники», чтобы добавить расход.</p>}
+    {!roster.locked && <>
+      <p>Для добавления расхода нужен подтверждённый состав.</p>
+      <button type="button" className="account-secondary" onClick={openRoster}>Открыть участников</button>
+    </>}
     {roster.locked && !form && <button type="button" disabled={pending} onClick={() => openForm()}>Добавить расход</button>}
     {form && <form className="trip-form trip-surface" key={form.editing?.id ?? "new"} onSubmit={save} noValidate>
-      <label>Название расхода<input name="title" defaultValue={form.editing?.title} /></label>
-      <label>Сумма, ₽<input name="amount" inputMode="decimal" defaultValue={form.editing ? amountInput(form.editing.amountKop) : ""} /></label>
+      <div>
+        <label>Название расхода<input name="title" defaultValue={form.editing?.title}
+          {...fieldAria("expense-title-error", messages.title)} /></label>
+        <FieldMessage id="expense-title-error" message={messages.title} />
+      </div>
+      <div>
+        <label>Сумма, ₽<input name="amount" inputMode="decimal" defaultValue={form.editing ? amountInput(form.editing.amountKop) : ""}
+          {...fieldAria("expense-amount-error", messages.amountKop)} /></label>
+        <FieldMessage id="expense-amount-error" message={messages.amountKop} />
+      </div>
       <p>Плательщик: {members.get(form.editing?.payerId ?? access.memberId)}</p>
-      <fieldset className="trip-checks">
+      <fieldset className="trip-checks" {...fieldAria("expense-members-error", messages.memberIds)}>
         <legend>Участники разделения</legend>
         {roster.members.map(({ id, name }) => <label key={id}>
           <input type="checkbox" name="members" value={id}
@@ -60,7 +77,7 @@ export function ExpensesPanel({ view, pending, act }: { view: TripView; pending:
           {name}
         </label>)}
       </fieldset>
-      {error && <p role="alert" className="account-alert">{error}</p>}
+      <FieldMessage id="expense-members-error" message={messages.memberIds} />
       <div className="trip-actions">
         <button type="button" className="account-secondary" disabled={pending} onClick={() => setForm(undefined)}>Отмена</button>
         <button type="submit" disabled={pending}>Сохранить расход</button>

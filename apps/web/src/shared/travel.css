@@ -57,6 +57,8 @@
 .trip-total { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .trip-checks { border: 1px solid #d8d2c5; border-radius: 8px; min-width: 0; }
 .trip-checks label { display: flex; align-items: center; gap: .5rem; min-height: 2rem; }
+.trip-field-error { color: #963045; }
+.trip-form [aria-invalid="true"], .trip-select [aria-invalid="true"] { border-color: #963045; }
 .trip-balances { display: grid; gap: .6rem; margin: 0; }
 .trip-balances div { display: flex; gap: .5rem 1rem; justify-content: space-between; flex-wrap: wrap; }
 .trip-balances dd { margin: 0; font-weight: 600; }

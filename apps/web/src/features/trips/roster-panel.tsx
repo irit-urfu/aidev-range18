@@ -2,12 +2,16 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import type { MemberInput, TripView } from "../../../../../packages/contracts/travel.ts";
 import { travelApi } from "../../shared/travel-api.ts";
+import { FieldMessage, fieldAria } from "./field-message.tsx";
 import type { TripAction } from "./trip-details.tsx";
 
-export function RosterPanel({ view, pending, act }: { view: TripView; pending: boolean; act: TripAction }) {
+export function RosterPanel({ view, pending, act, fields }: {
+  view: TripView; pending: boolean; act: TripAction; fields: Record<string, string>;
+}) {
   const { trip, roster, access, expenses } = view;
   const creator = access.role === "creator";
   const [kind, setKind] = useState<MemberInput["kind"]>("account");
+  const memberError = kind === "account" ? fields.email : fields.name;
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,8 +41,11 @@ export function RosterPanel({ view, pending, act }: { view: TripView; pending: b
           <option value="named">По имени</option>
         </select></label>
         {kind === "account"
-          ? <label key="account">Электронная почта<input type="email" name="member" required /></label>
-          : <label key="named">Имя участника<input name="member" required /></label>}
+          ? <label key="account">Электронная почта<input type="email" name="member" required
+            {...fieldAria("roster-member-error", memberError)} /></label>
+          : <label key="named">Имя участника<input name="member" required
+            {...fieldAria("roster-member-error", memberError)} /></label>}
+        <FieldMessage id="roster-member-error" message={memberError} />
         <button type="submit" disabled={pending}>Добавить участника</button>
       </form>
       <button type="button" disabled={pending} onClick={() => {

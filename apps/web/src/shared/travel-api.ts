@@ -53,6 +53,7 @@ const errors: Record<string, string> = {
   DUPLICATE_MEMBER: "Это имя уже есть в составе",
   CITY_UNAVAILABLE: "Выберите город с доступным каталогом",
   DATE_ORDER: "Окончание поездки должно быть не раньше начала",
+  INVALID_DATE: "Введите корректную дату",
   DAY_OUTSIDE_TRIP: "Выберите день поездки",
   PLACE_UNAVAILABLE: "Выберите опубликованное место из каталога города",
   INVALID_ENTRY_ORDER: "Обновите план и проверьте порядок мест",
@@ -67,6 +68,13 @@ const errors: Record<string, string> = {
   FORBIDDEN: "У вас нет прав на это действие",
   VALIDATION_FAILED: "Проверьте заполненные поля",
 };
+
+export function travelFieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof AccountRequestError)) return {};
+  return Object.fromEntries(Object.entries(error.fields).map(([field, code]) => [
+    field, Object.hasOwn(errors, code) ? errors[code] : "Проверьте значение поля",
+  ]));
+}
 
 export function travelError(error: unknown, fallback: string) {
   if (!(error instanceof AccountRequestError)) return fallback;
