@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="72" viewBox="0 0 260 72" role="img" aria-labelledby="title">
+  <title id="title">GO Russia</title>
+  <rect x="4" y="4" width="64" height="64" rx="16" fill="#183B35"/>
+  <path d="M22 49h10a8 8 0 0 0 8-8v-9a9 9 0 0 1 9-9h3" fill="none" stroke="#F7F1E5" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="22" cy="49" r="5" fill="#F7F1E5"/>
+  <circle cx="52" cy="23" r="6" fill="#FFD578"/>
+  <text x="82" y="47" fill="#183B35" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700">GO Russia</text>
+</svg>
