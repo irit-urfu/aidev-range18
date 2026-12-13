@@ -53,3 +53,14 @@ Expected: "no-referrer"
 Received: undefined
 2 failed
 ```
+
+## Красный прогон HTTP
+
+Отдельная сессия подготовила девять интеграционных тестов. Исходная версия поднимала PostgreSQL, подтверждала тестовые аккаунты и входила. Каждый новый сценарий дошёл до HTTP и остановился на отсутствии каталога. Изолированная проверка типов нового файла прошла.
+
+```text
+> npm run test:integration -- tests/integration/travel.test.ts
+Route GET:/api/v1/catalog/cities not found
+404 !== 200
+tests 9, pass 0, fail 9
+```
