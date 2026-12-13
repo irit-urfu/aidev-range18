@@ -1,4 +1,7 @@
 node_modules/
+.env.*
 .env
+apps/web/dist/
+test-results/
 __pycache__/
 .venv/
