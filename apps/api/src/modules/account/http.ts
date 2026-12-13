@@ -48,4 +48,7 @@ export function registerAccountHttp(
     }
     return reply.code(204).send();
   });
+  api.post(authPath.login, async (_request, reply) => reply.code(501).send());
+  api.get(authPath.session, async (_request, reply) => reply.code(501).send());
+  api.post(authPath.logout, async (_request, reply) => reply.code(501).send());
 }

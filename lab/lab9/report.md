@@ -48,3 +48,17 @@ fail 8
 ```
 
 После реализации та же команда вернула `8 passed / 0 failed / 0 skipped`. Проверка типов и 26 модульных тестов прошли. В тестах из красного коммита изменений нет.
+
+### T-012. Сессии
+
+Зелёный коммит предыдущей задачи [`3706fcf`](https://github.com/irit-urfu/aidev-range18/commit/3706fcf). На заглушках сессии проверка типов прошла, интеграционный тест вернул код 1.
+
+```text
+> npm run test:integration -- tests/integration/account-session.test.ts
+tests 6
+pass 0
+fail 6
+501 !== 403
+501 !== 200
+501 !== 401
+```
