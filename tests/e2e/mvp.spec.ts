@@ -69,8 +69,8 @@ test("С-1, С-4, С-5: поездка, план, состав, расчёты �
   await expenses.getByRole("button", { name: "Сохранить расход" }).click();
   await expect(expenses.getByText("Обед", { exact: true })).toBeVisible();
   await expect(expenses.getByRole("heading", { name: "Рекомендуемые переводы" })).toBeVisible();
-  await expect(expenses.getByText(/4s800,00s₽/).first()).toBeVisible();
-  await expect(expenses.getByText(/3s200,00s₽/).first()).toBeVisible();
+  await expect(expenses.getByText(/4\s800,00\s₽/).first()).toBeVisible();
+  await expect(expenses.getByText(/3\s200,00\s₽/).first()).toBeVisible();
 
   await page.reload();
   await page.getByRole("tab", { name: "Расходы" }).click();
@@ -78,7 +78,7 @@ test("С-1, С-4, С-5: поездка, план, состав, расчёты �
   await expenses.getByRole("button", { name: "Изменить расход" }).click();
   await expenses.getByLabel("Сумма, ₽").fill("3000");
   await expenses.getByRole("button", { name: "Сохранить расход" }).click();
-  await expect(expenses.getByText(/3s000,00s₽/).first()).toBeVisible();
+  await expect(expenses.getByText(/3\s000,00\s₽/).first()).toBeVisible();
   await expenses.getByRole("button", { name: "Удалить расход" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Удалить расход" }).click();
   await expect(expenses.getByText("Обед", { exact: true })).toHaveCount(0);

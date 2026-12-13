@@ -1,0 +1,66 @@
+.trip-layout { align-content: start; }
+.trip-shell { width: min(100%, 1024px); }
+.trip-shell h2 { margin: 0; font-size: 1.25rem; }
+.trip-shell a, .trip-form + a { color: #235b4e; text-underline-offset: .2em; }
+
+.trip-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 12px;
+  background: #e5f0e9;
+}
+
+.trip-banner p { margin: .4rem 0 0; color: #4e625a; }
+.trip-section, .trip-form { display: grid; gap: 1rem; min-width: 0; }
+.trip-form label, .trip-select { display: grid; gap: .35rem; font-weight: 600; min-width: 0; }
+.trip-select { width: min(100%, 28rem); }
+.trip-fields { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.trip-form input:not([type="checkbox"]), .trip-form select, .trip-select select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: .5rem .65rem;
+  border-radius: 8px;
+  border: 1px solid #718075;
+  color: #202d29;
+  background: #fff;
+  font: inherit;
+}
+
+.trip-shell .trip-action {
+  justify-self: start;
+  padding: .7rem 1rem;
+  border-radius: 8px;
+  color: #fff;
+  background: #235b4e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.trip-list, .trip-shares { display: grid; gap: .75rem; list-style: none; padding: 0; margin: 0; min-width: 0; }
+.trip-item, .trip-surface { padding: 1rem; border: 1px solid #d8d2c5; border-radius: 12px; }
+.trip-surface { background: #fbf8f2; }
+.trip-item { display: grid; gap: .45rem; }
+.trip-item small { color: #4e625a; }
+.trip-item button, .trip-section > button { justify-self: start; }
+
+.trip-actions, .trip-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.trip-tabs { padding-bottom: .6rem; border-bottom: 1px solid #d8d2c5; }
+.trip-tabs button { background: #f7f1e5; color: #202d29; border-color: #d8d2c5; }
+.trip-tabs button[aria-selected="true"] { background: #235b4e; color: #fff; border-color: #235b4e; }
+.trip-actions button, .trip-tabs button { overflow-wrap: anywhere; }
+.trip-status { justify-self: start; font-weight: 600; }
+.trip-total { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.trip-checks { border: 1px solid #d8d2c5; border-radius: 8px; min-width: 0; }
+.trip-checks label { display: flex; align-items: center; gap: .5rem; min-height: 2rem; }
+.trip-balances { display: grid; gap: .6rem; margin: 0; }
+.trip-balances div { display: flex; gap: .5rem 1rem; justify-content: space-between; flex-wrap: wrap; }
+.trip-balances dd { margin: 0; font-weight: 600; }
+.trip-dialog { width: min(calc(100% - 32px), 480px); max-width: none; border: 1px solid #d8d2c5; border-radius: 12px; padding: 1.3rem; }
+.trip-dialog::backdrop { background: rgb(26 39 33 / 55%); }
+.trip-danger { background: #963045; border-color: #963045; }
+.trip-danger:hover { background: #762638; }

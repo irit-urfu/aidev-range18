@@ -12,10 +12,12 @@ export class AccountRequestError extends Error {
   }
 }
 
-async function request<Result>(path: string, method: "GET" | "POST", body?: object): Promise<Result> {
+export async function request<Result>(
+  path: string, method: "GET" | "POST" | "PUT" | "DELETE", body?: object, headers?: Record<string, string>,
+): Promise<Result> {
   const response = await fetch(path, {
     method,
-    headers: body && { "Content-Type": "application/json" },
+    headers: { ...(body && { "Content-Type": "application/json" }), ...headers },
     body: body && JSON.stringify(body),
     credentials: "same-origin",
   });
