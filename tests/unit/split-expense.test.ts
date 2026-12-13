@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  ExpenseSplitError,
+  splitExpense,
+  type ExpenseSplitErrorCode,
+  type SplitExpenseInput,
+} from "../../apps/api/src/modules/expenses/split-expense.ts";
+
+const roster = Object.freeze(["anna", "mikhail", "lena"]);
+
+const validCases: {
+  name: string;
+  input: Omit<SplitExpenseInput, "rosterMemberIds"> &
+    { rosterMemberIds?: readonly string[] };
+  expected: readonly (readonly [string, bigint])[];
+}[] = [
+  {
+    name: "D-01 ФТ-55: делит обед поровну в порядке состава",
+    input: { amountKop: 480000n, payerId: "anna", memberIds: ["lena", "mikhail", "anna"] },
+    expected: [["anna", 160000n], ["mikhail", 160000n], ["lena", 160000n]],
+  },
+  {
+    name: "D-02 ФТ-56, ФТ-58: отдаёт остаток плательщику и первому выбранному",
+    input: { amountKop: 100001n, payerId: "mikhail", memberIds: ["lena", "anna", "mikhail"] },
+    expected: [["anna", 33334n], ["mikhail", 33334n], ["lena", 33333n]],
+  },
+  {
+    name: "D-03 ФТ-57: отдаёт копейку первому выбранному без плательщика",
+    input: { amountKop: 100001n, payerId: "mikhail", memberIds: ["lena", "anna"] },
+    expected: [["anna", 50001n], ["lena", 50000n]],
+  },
+  {
+    name: "D-04 ФТ-55–58: сохраняет нулевую долю и приоритет последнего плательщика",
+    input: { amountKop: 2n, payerId: "lena", memberIds: ["lena", "mikhail", "anna"] },
+    expected: [["anna", 1n], ["mikhail", 0n], ["lena", 1n]],
+  },
+  {
+    name: "D-05 ФТ-55: назначает всю сумму единственному выбранному",
+    input: { amountKop: 1n, payerId: "mikhail", memberIds: ["lena"] },
+    expected: [["lena", 1n]],
+  },
+  {
+    name: "D-06 ФТ-55, ФТ-56: сохраняет копейки выше точности number",
+    input: { amountKop: 9007199254740995n, payerId: "lena", memberIds: ["lena", "anna"] },
+    expected: [["anna", 4503599627370497n], ["lena", 4503599627370498n]],
+  },
+  {
+    name: "D-07 ФТ-57–58: распределяет остаток среди выбранных при пропуске в составе",
+    input: {
+      amountKop: 5n,
+      payerId: "mikhail",
+      rosterMemberIds: ["anna", "mikhail", "lena", "oleg"],
+      memberIds: ["oleg", "lena", "anna"],
+    },
+    expected: [["anna", 2n], ["lena", 2n], ["oleg", 1n]],
+  },
+];
+
+for (const { name, input, expected } of validCases) {
+  test(name, () => {
+    const shares = splitExpense(Object.freeze({
+      ...input,
+      rosterMemberIds: Object.freeze(input.rosterMemberIds ?? roster),
+      memberIds: Object.freeze(input.memberIds),
+    }));
+
+    assert.deepEqual(shares, expected.map(([memberId, shareKop]) => ({ memberId, shareKop })));
+    assert.equal(shares.reduce((sum, share) => sum + share.shareKop, 0n), input.amountKop);
+  });
+}
+
+const validInput: SplitExpenseInput = {
+  amountKop: 100n,
+  payerId: "anna",
+  rosterMemberIds: roster,
+  memberIds: ["anna", "mikhail"],
+};
+
+const invalidCases: {
+  name: string;
+  overrides: Partial<SplitExpenseInput>;
+  code: ExpenseSplitErrorCode;
+}[] = [
+  { name: "E-01 отклоняет нулевую сумму", overrides: { amountKop: 0n }, code: "INVALID_AMOUNT" },
+  { name: "E-02 отклоняет отрицательную сумму", overrides: { amountKop: -1n }, code: "INVALID_AMOUNT" },
+  {
+    name: "E-03 отклоняет дробное значение на границе выполнения",
+    overrides: { amountKop: 1.5 as unknown as bigint },
+    code: "INVALID_AMOUNT",
+  },
+  { name: "E-04 отклоняет пустое разделение", overrides: { memberIds: [] }, code: "EMPTY_SPLIT" },
+  {
+    name: "E-05 отклоняет повтор ID в составе",
+    overrides: { rosterMemberIds: ["anna", "mikhail", "anna"] },
+    code: "INVALID_ROSTER",
+  },
+  { name: "E-06 отклоняет плательщика вне состава", overrides: { payerId: "oleg" }, code: "INVALID_PAYER" },
+  { name: "E-07 отклоняет повтор выбранного ID", overrides: { memberIds: ["anna", "anna"] }, code: "INVALID_MEMBER" },
+  { name: "E-08 отклоняет выбранный ID вне состава", overrides: { memberIds: ["anna", "oleg"] }, code: "INVALID_MEMBER" },
+];
+
+for (const { name, overrides, code } of invalidCases) {
+  test(name, () => {
+    assert.throws(() => splitExpense({ ...validInput, ...overrides }), (error) => {
+      assert.ok(error instanceof ExpenseSplitError, `Expected ExpenseSplitError, got ${String(error)}`);
+      assert.equal(error.code, code);
+      return true;
+    });
+  });
+}
