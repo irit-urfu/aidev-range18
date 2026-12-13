@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 const demoOrigin = "https://127.0.0.1:4177";
 const password = "Учебный пароль 42";
+
+async function checkWidths(page: Page) {
+  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+}
 
 async function prepareAccount(request: APIRequestContext, email: string, name: string) {
   const headers = { origin: demoOrigin };
@@ -32,7 +39,10 @@ test("С-1, С-4, С-5: поездка, план, состав, расчёты �
   await expect(page.getByRole("heading", { name: "Мои поездки" })).toBeVisible();
   const createTrip = page.getByRole("link", { name: "Новая поездка" });
   await expect(createTrip).toBeVisible();
+  await checkWidths(page);
   await createTrip.click();
+  await expect(page.getByRole("heading", { name: "Новая поездка" })).toBeVisible();
+  await checkWidths(page);
   await page.getByLabel("Город").selectOption({ label: "Казань" });
   await page.getByLabel("Начало поездки").fill("2027-06-12");
   await page.getByLabel("Окончание поездки").fill("2027-06-14");
@@ -44,10 +54,15 @@ test("С-1, С-4, С-5: поездка, план, состав, расчёты �
   await plan.getByLabel("Место").selectOption({ label: "Казанский кремль" });
   await plan.getByRole("button", { name: "Добавить в план" }).click();
   await expect(plan.getByRole("listitem").filter({ hasText: "Казанский кремль" })).toBeVisible();
+  await checkWidths(page);
 
   await page.getByRole("tab", { name: "Участники" }).click();
   const roster = page.getByRole("tabpanel", { name: "Участники" });
   await roster.getByLabel("Как добавить").selectOption("account");
+  await roster.getByLabel("Электронная почта").fill("unknown-mvp@example.test");
+  await roster.getByRole("button", { name: "Добавить участника" }).click();
+  await expect(page.getByRole("alert")).toContainText("Подтверждённый аккаунт с этой почтой не найден");
+  await expect(roster.getByLabel("Электронная почта")).toHaveValue("unknown-mvp@example.test");
   await roster.getByLabel("Электронная почта").fill(memberEmail);
   await roster.getByRole("button", { name: "Добавить участника" }).click();
   await expect(roster.getByRole("listitem").filter({ hasText: "Михаил" })).toBeVisible();
@@ -71,6 +86,7 @@ test("С-1, С-4, С-5: поездка, план, состав, расчёты �
   await expect(expenses.getByRole("heading", { name: "Рекомендуемые переводы" })).toBeVisible();
   await expect(expenses.getByText(/4\s800,00\s₽/).first()).toBeVisible();
   await expect(expenses.getByText(/3\s200,00\s₽/).first()).toBeVisible();
+  await checkWidths(page);
 
   await page.reload();
   await page.getByRole("tab", { name: "Расходы" }).click();
@@ -85,10 +101,7 @@ test("С-1, С-4, С-5: поездка, план, состав, расчёты �
   await page.getByRole("tab", { name: "Участники" }).click();
   await expect(roster.getByRole("button", { name: "Подтвердить состав" })).toBeVisible();
 
-  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-  }
+  await checkWidths(page);
   await page.getByRole("button", { name: "Удалить поездку" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Отмена" }).click();
   await expect(page.getByRole("heading", { name: "Казань", exact: true })).toBeVisible();
@@ -104,6 +117,7 @@ test("С-3: подготовленная ссылка открывает тол�
   await expect(page.getByRole("heading", { name: "Казань", exact: true })).toBeVisible();
   await expect(page.getByText("Казанский кремль", { exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: /Участники|Расходы/ })).toHaveCount(0);
+  await checkWidths(page);
   await page.goto("/shared/unknown-lab10-guest-link");
   await expect(page.getByRole("alert")).toHaveText("Поездка по этой ссылке недоступна");
 });
