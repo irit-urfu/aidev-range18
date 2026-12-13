@@ -55,6 +55,11 @@ const validCases: {
     },
     expected: [["anna", 2n], ["lena", 2n], ["oleg", 1n]],
   },
+  {
+    name: "D-08 ФТ-56, ФТ-58: первый плательщик получает одну дополнительную копейку",
+    input: { amountKop: 2n, payerId: "anna", memberIds: ["lena", "mikhail", "anna"] },
+    expected: [["anna", 1n], ["mikhail", 1n], ["lena", 0n]],
+  },
 ];
 
 for (const { name, input, expected } of validCases) {
@@ -98,6 +103,26 @@ const invalidCases: {
   { name: "E-06 отклоняет плательщика вне состава", overrides: { payerId: "oleg" }, code: "INVALID_PAYER" },
   { name: "E-07 отклоняет повтор выбранного ID", overrides: { memberIds: ["anna", "anna"] }, code: "INVALID_MEMBER" },
   { name: "E-08 отклоняет выбранный ID вне состава", overrides: { memberIds: ["anna", "oleg"] }, code: "INVALID_MEMBER" },
+  {
+    name: "E-09 сообщает о неверной сумме раньше пустого разделения",
+    overrides: { amountKop: 0n, memberIds: [] },
+    code: "INVALID_AMOUNT",
+  },
+  {
+    name: "E-10 сообщает о пустом разделении раньше повтора в составе",
+    overrides: { memberIds: [], rosterMemberIds: ["anna", "anna"] },
+    code: "EMPTY_SPLIT",
+  },
+  {
+    name: "E-11 сообщает о повторе в составе раньше отсутствия плательщика",
+    overrides: { rosterMemberIds: ["anna", "anna"], payerId: "oleg" },
+    code: "INVALID_ROSTER",
+  },
+  {
+    name: "E-12 сообщает об отсутствии плательщика раньше ошибки выбора",
+    overrides: { payerId: "oleg", memberIds: ["anna", "oleg"] },
+    code: "INVALID_PAYER",
+  },
 ];
 
 for (const { name, overrides, code } of invalidCases) {
