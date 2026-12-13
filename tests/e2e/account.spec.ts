@@ -25,9 +25,15 @@ async function fillLogin(page: Page, email: string, value = password) {
 
 test("A-09: регистрация, ссылка из письма, вход, обновление и выход", async ({ page, request }) => {
   const email = "anna@example.test";
+  const minimumPassword = "test-123";
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "Регистрация" })).toBeVisible();
   await fillRegistration(page, email);
+  const passwordField = page.getByLabel("Пароль");
+  await passwordField.fill(minimumPassword.slice(0, -1));
+  await page.getByRole("button", { name: "Создать аккаунт" }).click();
+  await expect(page.getByText("Введите пароль длиной от 8 символов")).toBeVisible();
+  await passwordField.fill(minimumPassword);
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
   await expect(page.getByRole("heading", { name: "Подтвердите электронную почту" })).toBeVisible();
   await checkWidths(page);
@@ -49,10 +55,10 @@ test("A-09: регистрация, ссылка из письма, вход, о
   const seen = await (await request.get("/__test/request-paths")).json() as string[];
   const token = new URLSearchParams(new URL(link!).hash.slice(1)).get("token")!;
   expect(seen).toContain("/confirm-email");
-  expect(seen.every((path) => !path.includes(token) && !path.includes(password))).toBe(true);
+  expect(seen.every((path) => !path.includes(token) && !path.includes(minimumPassword))).toBe(true);
 
   await page.getByRole("link", { name: "Войти", exact: true }).click();
-  await fillLogin(page, email);
+  await fillLogin(page, email, minimumPassword);
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page.getByRole("heading", { name: "Мои поездки" })).toBeVisible();
   await expect(page.getByText("Анна", { exact: true })).toBeVisible();

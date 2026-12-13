@@ -80,8 +80,6 @@ test("A-02: точные границы полей и невалидные JSON 
   for (const payload of [
     { ...credentials, name: " " },
     { ...credentials, name: "я".repeat(81) },
-    { ...credentials, password: "p".repeat(14) },
-    { ...credentials, password: "p".repeat(129) },
     { ...credentials, password: 42 },
     { ...credentials, email: longEmail + "d" },
     { ...credentials, email: "a..b@example.test" },
@@ -110,10 +108,14 @@ test("A-02: точные границы полей и невалидные JSON 
   }
   assert.equal((await fx.pool.query("SELECT id FROM accounts")).rowCount, 0);
 
-  const minimum = await fx.register({ ...credentials, name: " я ", password: "p".repeat(15) });
+  const shortPassword = await fx.register({ ...credentials, password: "🔑".repeat(7) });
+  assert.equal(shortPassword.statusCode, 400);
+  assert.deepEqual(shortPassword.json(), { error: { code: "VALIDATION_FAILED", fields: { password: "INVALID_PASSWORD" } } });
+
+  const minimum = await fx.register({ ...credentials, name: " я ", password: "🔑".repeat(8) });
   assert.equal(minimum.statusCode, 201);
-  const maximum = await fx.register({ name: "я".repeat(80), email: longEmail, password: "p".repeat(128) });
-  assert.equal(maximum.statusCode, 201);
+  const longFields = await fx.register({ name: "я".repeat(80), email: longEmail, password: "p".repeat(256) });
+  assert.equal(longFields.statusCode, 201);
   const { rows } = await fx.pool.query("SELECT name FROM accounts ORDER BY length(name)");
   assert.deepEqual(rows.map(({ name }) => name), ["я", "я".repeat(80)]);
 });

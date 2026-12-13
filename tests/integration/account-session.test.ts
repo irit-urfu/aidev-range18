@@ -11,7 +11,7 @@ const credentials = { email: "anna@example.test", password: "A synthetic passwor
 const invalidCredentials = { error: { code: "INVALID_CREDENTIALS" } };
 const sessionRequired = { error: { code: "SESSION_REQUIRED" } };
 
-async function setup(t: TestContext, verified = true) {
+async function setup(t: TestContext, verified = true, account = credentials) {
   const { pool, close } = await testDatabase();
   t.after(close);
   let time = Date.parse("2026-01-01T10:00:00Z");
@@ -24,7 +24,7 @@ async function setup(t: TestContext, verified = true) {
   t.after(() => app.close());
 
   const registered = await app.inject({
-    method: "POST", url: authPath.register, headers: { origin }, payload: { name: "Анна", ...credentials },
+    method: "POST", url: authPath.register, headers: { origin }, payload: { name: "Анна", ...account },
   });
   assert.equal(registered.statusCode, 201);
   if (verified) {
@@ -39,7 +39,7 @@ async function setup(t: TestContext, verified = true) {
     app, pool,
     now: () => new Date(time),
     advance: (ms: number) => { time += ms; },
-    login: (payload = credentials, remoteAddress = "192.0.2.1") =>
+    login: (payload = account, remoteAddress = "192.0.2.1") =>
       app.inject({ method: "POST", url: authPath.login, headers: { origin }, payload, remoteAddress }),
     session: (cookie?: string) =>
       app.inject({ method: "GET", url: authPath.session, headers: cookie ? { cookie } : {} }),
@@ -105,6 +105,16 @@ test("A-05, A-06: вход создаёт независимые сессии, �
   assert.equal(revoked.statusCode, 401);
   assert.deepEqual(revoked.json(), sessionRequired);
   assert.equal((await fx.session(second)).statusCode, 200);
+});
+
+test("A-05: после подтверждения можно войти с паролем длиннее 128 символов", async (t) => {
+  const password = "p".repeat(255) + " ";
+  const fx = await setup(t, true, { ...credentials, password });
+  const accepted = await fx.login();
+  assert.equal(accepted.statusCode, 200);
+  const refused = await fx.login({ ...credentials, password: password.trimEnd() });
+  assert.equal(refused.statusCode, 401);
+  assert.deepEqual(refused.json(), invalidCredentials);
 });
 
 test("A-06: отсутствие, повреждение, истечение и неподтверждённый аккаунт", async (t) => {
