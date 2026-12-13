@@ -2,8 +2,12 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { authPath } from "../../../../../packages/contracts/account.ts";
 import type { ApiError } from "../../../../../packages/contracts/account.ts";
 import { isToken } from "./secrets.ts";
-import { bodyObject, readRegistration } from "./validation.ts";
+import { bodyObject, readEmail, readRegistration } from "./validation.ts";
 import type { accountRegistration } from "./registration.ts";
+import type { accountSessions } from "./sessions.ts";
+
+const cookieName = "session";
+const cookieOptions = { httpOnly: true, secure: true, sameSite: "lax", path: "/" } as const;
 
 export function sendError(reply: FastifyReply, status: number, code: string, fields?: Record<string, string>) {
   const payload: ApiError = { error: { code, fields } };
@@ -14,6 +18,7 @@ export function registerAccountHttp(
   api: FastifyInstance,
   publicOrigin: string,
   registration: ReturnType<typeof accountRegistration>,
+  sessions: ReturnType<typeof accountSessions>,
 ) {
   api.addHook("onRequest", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -48,7 +53,37 @@ export function registerAccountHttp(
     }
     return reply.code(204).send();
   });
-  api.post(authPath.login, async (_request, reply) => reply.code(501).send());
-  api.get(authPath.session, async (_request, reply) => reply.code(501).send());
-  api.post(authPath.logout, async (_request, reply) => reply.code(501).send());
+  api.post(authPath.login, async (request, reply) => {
+    const input = bodyObject(request.body);
+    const email = readEmail(input.email);
+    const password = input.password;
+    if (!email || typeof password !== "string" || [...password].length > 128) {
+      return sendError(reply, 400, "VALIDATION_FAILED");
+    }
+    const result = await sessions.login(email, password);
+    switch (result.kind) {
+      case "authenticated":
+        return reply.setCookie(cookieName, result.token, { ...cookieOptions, expires: result.expiresAt })
+          .send({ name: result.name });
+      case "unverified":
+        return sendError(reply, 403, "EMAIL_UNVERIFIED");
+      case "rate-limited":
+        return sendError(reply, 429, "LOGIN_RATE_LIMITED");
+      case "invalid-credentials":
+        return sendError(reply, 401, "INVALID_CREDENTIALS");
+    }
+  });
+
+  api.get(authPath.session, async (request, reply) => {
+    const principal = await sessions.getVerifiedPrincipal(request.cookies[cookieName]);
+    if (!principal) {
+      return sendError(reply, 401, "SESSION_REQUIRED");
+    }
+    return reply.send({ name: principal.name });
+  });
+
+  api.post(authPath.logout, async (request, reply) => {
+    await sessions.logout(request.cookies[cookieName]);
+    return reply.clearCookie(cookieName, cookieOptions).code(204).send();
+  });
 }

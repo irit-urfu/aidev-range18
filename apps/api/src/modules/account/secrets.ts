@@ -1,7 +1,9 @@
-import { argon2, createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { argon2, createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
 const deriveArgon2 = promisify(argon2);
+const passwordPrefix = "$argon2id$v=19$m=65536,t=3,p=1$";
+const dummySalt = randomBytes(16);
 
 export function newToken(): string {
   return randomBytes(32).toString("base64url");
@@ -29,8 +31,19 @@ async function passwordTag(password: string, salt: Buffer): Promise<Buffer> {
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
   const tag = await passwordTag(password, salt);
-  return "$argon2id$v=19$m=65536,t=3,p=1$"
+  return passwordPrefix
     + salt.toString("base64").replace(/=+$/, "") + "$" + tag.toString("base64").replace(/=+$/, "");
+}
+
+export async function verifyPassword(password: string, stored?: string): Promise<boolean> {
+  const [encodedSalt, encodedTag] = stored?.startsWith(passwordPrefix)
+    ? stored.slice(passwordPrefix.length).split("$")
+    : [];
+  const salt = encodedSalt ? Buffer.from(encodedSalt, "base64") : dummySalt;
+  const expected = encodedTag ? Buffer.from(encodedTag, "base64") : Buffer.alloc(32);
+  const usable = salt.length === 16 && expected.length === 32 && Boolean(encodedSalt && encodedTag);
+  const candidate = await passwordTag(password, usable ? salt : dummySalt);
+  return usable && timingSafeEqual(candidate, expected);
 }
 
 export function encryptMail(payload: object, key: Buffer): Buffer {

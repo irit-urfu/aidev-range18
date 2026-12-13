@@ -42,9 +42,9 @@ async function setup(t: TestContext, verified = true) {
     login: (payload = credentials, remoteAddress = "192.0.2.1") =>
       app.inject({ method: "POST", url: authPath.login, headers: { origin }, payload, remoteAddress }),
     session: (cookie?: string) =>
-      app.inject({ method: "GET", url: authPath.session, headers: { cookie } }),
+      app.inject({ method: "GET", url: authPath.session, headers: cookie ? { cookie } : {} }),
     logout: (cookie?: string) =>
-      app.inject({ method: "POST", url: authPath.logout, headers: { origin, cookie } }),
+      app.inject({ method: "POST", url: authPath.logout, headers: cookie ? { origin, cookie } : { origin } }),
   };
 }
 
@@ -62,7 +62,7 @@ function sessionCookie(headers: { ["set-cookie"]?: string | string[] }) {
   return cookie;
 }
 
-test("A-05: термины отказа при входе и отсутствие cookie для неподтверждённой почты", async (t) => {
+test("A-05: причины отказа при входе и отсутствие cookie для неподтверждённой почты", async (t) => {
   const fx = await setup(t, false);
   const unverified = await fx.login();
   assert.equal(unverified.statusCode, 403);
@@ -169,7 +169,10 @@ test("A-07: окно попыток, неизвестный email и сброс 
   fx.advance(10 * 60_000);
   assert.equal((await fx.login(bad)).statusCode, 401);
   assert.equal((await fx.login()).statusCode, 200);
-  assert.equal((await fx.pool.query("SELECT email_key FROM login_attempts WHERE email_key = $1", [credentials.email])).rowCount, 0);
+  for (let attempt = 0; attempt < 10; attempt++) {
+    assert.equal((await fx.login(bad)).statusCode, 401);
+  }
+  assert.equal((await fx.login(bad)).statusCode, 429);
 });
 
 test("A-08: Origin защищает вход и выход, сбой БД даёт 503 без деталей", async (t) => {
