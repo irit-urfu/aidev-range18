@@ -75,3 +75,16 @@ Expected substring: "Подтверждённый аккаунт с этой п�
 Received string:    "Проверьте заполненные поля Обновить"
 1 failed, 1 passed
 ```
+
+## Красный прогон замечаний независимой приёмки
+
+`npm run test:e2e -- mvp.spec.ts` завершился с одним успехом и четырьмя падениями. Гостевой тест уже проверил выбор пустого дня и обновление после записи владельца. Тесты интерфейса показали четыре недостающих результата.
+
+```text
+Email field: expected accessible description, received ""
+End date field: expected accessible description, received ""
+getByRole('button', { name: 'Открыть участников' }): element(s) not found
+Expected substring: "Изменения сохранены"
+Received string: "Не удалось сохранить изменения. Попробуйте ещё раз "
+4 failed, 1 passed
+```
