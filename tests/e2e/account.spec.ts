@@ -2,6 +2,15 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 const password = "A synthetic password 42";
+const widths = [320, 375, 768, 1024, 1440, 1920];
+
+async function checkWidths(page: Page) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const scrolledWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrolledWidth).toBeLessThanOrEqual(width);
+  }
+}
 
 async function fillRegistration(page: Page, email: string) {
   await page.getByLabel("Имя", { exact: true }).fill("Анна");
@@ -21,6 +30,7 @@ test("A-09: регистрация, ссылка из письма, вход, о
   await fillRegistration(page, email);
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
   await expect(page.getByRole("heading", { name: "Подтвердите электронную почту" })).toBeVisible();
+  await checkWidths(page);
 
   let link: string | undefined;
   await expect.poll(async () => {
@@ -34,6 +44,7 @@ test("A-09: регистрация, ссылка из письма, вход, о
   const opened = await page.goto(link!);
   expect(opened?.headers()["referrer-policy"]).toBe("no-referrer");
   await expect(page.getByRole("heading", { name: "Электронная почта подтверждена" })).toBeVisible();
+  await checkWidths(page);
   await expect(page).toHaveURL(/\/confirm-email$/);
   const seen = await (await request.get("/__test/request-paths")).json() as string[];
   const token = new URLSearchParams(new URL(link!).hash.slice(1)).get("token")!;
@@ -47,6 +58,7 @@ test("A-09: регистрация, ссылка из письма, вход, о
   await expect(page.getByText("Анна", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Мои поездки" })).toBeVisible();
+  await checkWidths(page);
   await page.getByRole("button", { name: "Выйти" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/trips");
@@ -81,14 +93,10 @@ test("A-10: приватный экран и ошибки опубликован
 test("A-10: шесть ширин, порядок фокуса и защита от повторной отправки", async ({ page }) => {
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "Регистрация" })).toBeVisible();
-  for (const width of [320, 375, 768, 1024, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const [path, title] of [["/register", "Регистрация"], ["/login", "Вход"]]) {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { name: title })).toBeVisible();
-      const scrolledWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(scrolledWidth).toBeLessThanOrEqual(width);
-    }
+  for (const [path, title] of [["/register", "Регистрация"], ["/login", "Вход"]]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await checkWidths(page);
   }
 
   await page.goto("/register");

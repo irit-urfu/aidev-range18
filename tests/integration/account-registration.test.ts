@@ -66,6 +66,12 @@ test("A-01: регистрация создаёт неподтверждённы
   const { rows } = await fx.pool.query("SELECT token_hash FROM email_confirmations");
   assert.deepEqual(rows[0].token_hash, createHash("sha256").update(token).digest());
   assert.equal(await fx.runMailOnce(), false);
+  assert.equal((await fx.register({ ...credentials, email: "olga@example.test" })).statusCode, 201);
+  const second = await fx.pool.query("SELECT password_hash FROM accounts WHERE email_key = $1", ["olga@example.test"]);
+  const secondSalt = second.rows[0].password_hash.split("$")[4] as string;
+  assert.ok(Buffer.from(secondSalt, "base64").length >= 16);
+  assert.notEqual(secondSalt, salt);
+  assert.notEqual(second.rows[0].password_hash, result.rows[0].password_hash);
 });
 
 test("A-02: точные границы полей и невалидные JSON и адреса", async (t) => {
@@ -93,6 +99,15 @@ test("A-02: точные границы полей и невалидные JSON 
   });
   assert.equal(badJson.statusCode, 400);
   assert.equal(badJson.json().error.code, "VALIDATION_FAILED");
+  for (const payload of [{}, { token: 42 }]) {
+    const invalidConfirmation = await fx.app.inject({
+      method: "POST", url: "/api/v1/auth/confirm-email", headers: { origin }, payload,
+    });
+    assert.equal(invalidConfirmation.statusCode, 400);
+    assert.deepEqual(invalidConfirmation.json(), {
+      error: { code: "VALIDATION_FAILED", fields: { token: "INVALID_TOKEN" } },
+    });
+  }
   assert.equal((await fx.pool.query("SELECT id FROM accounts")).rowCount, 0);
 
   const minimum = await fx.register({ ...credentials, name: " я ", password: "p".repeat(15) });

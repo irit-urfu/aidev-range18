@@ -48,6 +48,9 @@ export function registerAccountHttp(
 
   api.post(authPath.confirm, async (request, reply) => {
     const { token } = bodyObject(request.body);
+    if (typeof token !== "string") {
+      return sendError(reply, 400, "VALIDATION_FAILED", { token: "INVALID_TOKEN" });
+    }
     if (!isToken(token) || !(await registration.confirm(token))) {
       return sendError(reply, 400, "INVALID_CONFIRMATION_LINK");
     }
