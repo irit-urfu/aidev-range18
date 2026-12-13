@@ -54,16 +54,25 @@ const errors: Record<string, string> = {
   CITY_UNAVAILABLE: "Выберите город с доступным каталогом",
   DATE_ORDER: "Окончание поездки должно быть не раньше начала",
   DAY_OUTSIDE_TRIP: "Выберите день поездки",
+  PLACE_UNAVAILABLE: "Выберите опубликованное место из каталога города",
+  INVALID_ENTRY_ORDER: "Обновите план и проверьте порядок мест",
   INVALID_AMOUNT: "Введите положительную сумму с точностью до копейки",
   EMPTY_SPLIT: "Выберите участников разделения",
   REQUIRED_TITLE: "Введите название расхода",
+  REQUIRED_NAME: "Введите имя участника",
   INVALID_MEMBER: "Проверьте выбранных участников",
+  CREATOR_REQUIRED: "Это действие доступно создателю поездки",
+  CREATOR_PROTECTED: "Создателя нельзя исключить из состава",
+  EXPENSE_OWNER_REQUIRED: "Менять или удалять расход может только его плательщик",
   FORBIDDEN: "У вас нет прав на это действие",
   VALIDATION_FAILED: "Проверьте заполненные поля",
 };
 
 export function travelError(error: unknown, fallback: string) {
-  return error instanceof AccountRequestError ? (errors[error.code] ?? fallback) : fallback;
+  if (!(error instanceof AccountRequestError)) return fallback;
+  const fieldCode = Object.values(error.fields).find((code) => Object.hasOwn(errors, code));
+  if (fieldCode) return errors[fieldCode];
+  return Object.hasOwn(errors, error.code) ? errors[error.code] : fallback;
 }
 
 export function redirectOnExpiredSession(error: unknown): boolean {

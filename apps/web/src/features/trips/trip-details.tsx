@@ -23,7 +23,7 @@ export type TripAction =
 export function TripDetails({ tripId }: { tripId: string }) {
   const [view, setView] = useState<TripView>();
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string; stale: boolean }>();
   const [loadError, setLoadError] = useState("");
   const [unavailable, setUnavailable] = useState(false);
   const [pending, setPending] = useState(false);
@@ -47,7 +47,7 @@ export function TripDetails({ tripId }: { tripId: string }) {
     if (running.current) return false;
     running.current = true;
     setPending(true);
-    setError("");
+    setError(undefined);
     try {
       await change();
       onSuccess?.();
@@ -56,7 +56,10 @@ export function TripDetails({ tripId }: { tripId: string }) {
     } catch (failure) {
       if (!redirectOnExpiredSession(failure)) {
         if (failure instanceof AccountRequestError && failure.code === "TRIP_NOT_FOUND") setUnavailable(true);
-        else setError(travelError(failure, "Не удалось сохранить изменения. Попробуйте ещё раз"));
+        else setError({
+          message: travelError(failure, "Не удалось сохранить изменения. Попробуйте ещё раз"),
+          stale: failure instanceof AccountRequestError && failure.code === "STALE_VERSION",
+        });
       }
       return false;
     } finally {
@@ -93,7 +96,7 @@ export function TripDetails({ tripId }: { tripId: string }) {
         aria-controls={"panel-" + id} onClick={() => selectTab(id)}>{tabs[id]}</button>)}
     </nav>
     {error && <div className="account-alert" role="alert">
-      {error} <button type="button" className="account-secondary" onClick={() => location.reload()}>Обновить</button>
+      {error.message} {error.stale && <button type="button" className="account-secondary" onClick={() => location.reload()}>Обновить</button>}
     </div>}
     <div role="tabpanel" id={"panel-" + tab} aria-labelledby={"tab-" + tab}>
       {tab === "plan" && <PlanPanel view={view} pending={pending} act={act} />}
