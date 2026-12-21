@@ -1,7 +1,7 @@
 import fastifyStatic from "@fastify/static";
 import type { FastifyInstance } from "fastify";
 
-const pageRoutes = ["/", "/login", "/register", "/confirm-email", "/trips"];
+const pageRoutes = ["/", "/login", "/register", "/confirm-email", "/trips", "/trips/new", "/trips/:tripId", "/shared/:token"];
 
 export function mountWebsite(app: FastifyInstance, root: string) {
   app.register(fastifyStatic, { root, index: false });
