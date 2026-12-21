@@ -616,3 +616,36 @@ test("М-07 · одновременное удаление поездки и д�
     assert.deepEqual(view.expenses.expenses.map(({ id }) => id), [saved.id]);
   }
 });
+
+test("Точные доли · создание, повтор, отказ без записи и изменение режима", async (t) => {
+  const fx = await setup(t);
+  const { path, memberIds: [anna, mikhail], participant, version } = await group(fx);
+  const locked = await setLock(fx, path, version, true);
+  const url = path + "/expenses";
+  const key = randomUUID();
+  const base = { title: "Билеты", amountKop: "100000", memberIds: [mikhail, anna] };
+  const input = { ...base, exactKop: ["30000", "70000"] };
+  const created = written<Created>(await fx.owner("POST", url, mutation(locked.version, input, key)), 201, locked.version);
+  const get = async () => read<Version & Expenses>(await participant.request("GET", url));
+  const snapshot = await get();
+  assert.deepEqual(snapshot.expenses[0].shares, [
+    { memberId: anna, shareKop: "70000" }, { memberId: mikhail, shareKop: "30000" },
+  ]);
+  assert.deepEqual(snapshot.transfers, [{ fromMemberId: mikhail, toMemberId: anna, amountKop: "30000" }]);
+  assert.deepEqual(snapshot.balances.map((b) => b.balanceKop), ["30000", "-30000", "0"]);
+  assert.deepEqual((await fx.owner("POST", url, mutation(locked.version, input, key))).json(), created);
+  const changed = { ...base, exactKop: ["1", "99999"] };
+  error(await fx.owner("POST", url, mutation(created.version, changed, key)), 409, "IDEMPOTENCY_CONFLICT");
+  const item = url + "/" + created.id;
+  error(await participant.request("PUT", item, mutation(created.version, changed)), 403, "EXPENSE_OWNER_REQUIRED");
+  for (const exactKop of [null, {}, ["100000"], ["1", "1", "99998"], ["0", "100000"],
+    ["1", "99998"], ["2", "99999"], [1, "99999"], ["1.5", "99998.5"], ["-1", "100001"]]) {
+    const failure = error(await fx.owner("PUT", item, mutation(created.version, { ...base, exactKop })), 400, "VALIDATION_FAILED");
+    assert.equal(failure.fields?.exactKop, "INVALID_SHARES");
+  }
+  assert.deepEqual(await get(), snapshot);
+  const edited = written<Version>(await fx.owner("PUT", item, mutation(created.version, changed)), 200, created.version);
+  assert.equal((await get()).transfers[0].amountKop, "1");
+  written<Version>(await fx.owner("PUT", item, mutation(edited.version, base)), 200, edited.version);
+  assert.equal((await get()).transfers[0].amountKop, "50000");
+});

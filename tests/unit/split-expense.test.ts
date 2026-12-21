@@ -134,3 +134,31 @@ for (const { name, overrides, code } of invalidCases) {
     });
   });
 }
+
+test("Точные доли · порядок состава, копейка и погашение на 1 000 наборах", async () => {
+  const { calculateTripSettlement } = await import("../../apps/api/src/modules/expenses/calculate-trip-settlement.ts");
+  for (let i = 0; i < 1000; i++) {
+    const rosterMemberIds = Array.from({ length: 2 + i % 19 }, (_, j) => String(j));
+    const memberIds = rosterMemberIds.slice(i % 2).reverse();
+    const exactKop = memberIds.map((_, j) => j === 0 ? 1n : 9007199254740993n + BigInt(i + j));
+    const amountKop = exactKop.reduce((a, b) => a + b);
+    const input = { amountKop, rosterMemberIds, payerId: "0", memberIds, exactKop };
+    const shares = splitExpense(input);
+    assert.deepEqual(shares, memberIds.map((memberId, j) => ({ memberId, shareKop: exactKop[j] })).reverse());
+    const { balances, transfers } = calculateTripSettlement({ rosterMemberIds, expenses: [input] });
+    const rest = new Map(balances.map(({ memberId, balanceKop }) => [memberId, balanceKop]));
+    assert.equal(balances.reduce((sum, b) => sum + b.balanceKop, 0n), 0n);
+    for (const { fromMemberId, toMemberId, amountKop } of transfers) {
+      rest.set(fromMemberId, rest.get(fromMemberId)! + amountKop);
+      rest.set(toMemberId, rest.get(toMemberId)! - amountKop);
+    }
+    assert.ok([...rest.values()].every((value) => value === 0n));
+  }
+});
+
+test("Точные доли · нельзя потерять копейку или участника", () => {
+  for (const exactKop of [[1n, 1n], [3n], [0n, 3n], [-1n, 4n]]) {
+    const input = { amountKop: 3n, rosterMemberIds: roster, payerId: "anna", memberIds: ["anna", "lena"], exactKop };
+    assert.throws(() => splitExpense(input), { name: "ExpenseSplitError", code: "INVALID_SHARES" });
+  }
+});
