@@ -291,4 +291,15 @@ test("Точные доли · ошибка, сохранение, обновл�
   await mode.selectOption("equal");
   await save.click();
   await expect(panel.getByText("Лена → Анна · 500,00 ₽")).toBeVisible();
+  await panel.getByText("Изменить расход").click();
+  await mode.selectOption("exact");
+  await lena.fill("123,45");
+  await mode.selectOption("equal");
+  await mode.selectOption("exact");
+  await expect(lena).toHaveValue("123,45");
+  const member = panel.getByRole("checkbox", { name: "Лена" });
+  await member.uncheck();
+  await expect(lena).toHaveCount(0);
+  await member.check();
+  await expect(lena).toHaveValue("123,45");
 });
