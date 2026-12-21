@@ -54,7 +54,7 @@ function changed(reply: FastifyReply, result: { version: string }, status = 200)
 }
 
 function expenseInput(body: unknown): ExpenseInput {
-  const { title, amountKop, memberIds, payerId } = bodyObject(body);
+  const { title, amountKop, memberIds, payerId, exactKop } = bodyObject(body);
   if (payerId !== undefined) invalid("payerId", "PAYER_IMMUTABLE");
   if (typeof title !== "string" || !title.trim() || title.includes("\0")) return invalid("title", "REQUIRED_TITLE");
   if (typeof amountKop !== "string" || !/^\d+$/.test(amountKop) || BigInt(amountKop) <= 0n) {
@@ -64,7 +64,14 @@ function expenseInput(body: unknown): ExpenseInput {
   if (!memberIds.every(isId)) return invalid("memberIds", "INVALID_MEMBER");
   const ids = memberIds.map((id) => id.toLowerCase());
   if (new Set(ids).size !== ids.length) return invalid("memberIds", "INVALID_MEMBER");
-  return { title: title.trim(), amountKop, memberIds: ids };
+  const input = { title: title.trim(), amountKop, memberIds: ids };
+  if (exactKop === undefined) return input;
+  if (!Array.isArray(exactKop) || exactKop.length !== ids.length ||
+      !exactKop.every((value) => typeof value === "string" && /^\d+$/.test(value) && BigInt(value) > 0n) ||
+      exactKop.reduce((sum, value) => sum + BigInt(value), 0n) !== BigInt(amountKop)) {
+    return invalid("exactKop", "INVALID_SHARES");
+  }
+  return { ...input, exactKop };
 }
 
 function memberInput(body: unknown): MemberInput {

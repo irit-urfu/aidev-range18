@@ -26,8 +26,9 @@ export type MemberInput = { kind: "account"; email: string } | { kind: "named"; 
 export interface PlanEntry { id: string; place: Place }
 export interface Plan { days: { date: string; entries: PlanEntry[] }[] }
 
-export interface ExpenseInput { title: string; amountKop: string; memberIds: string[] }
+export interface ExpenseInput { title: string; amountKop: string; memberIds: string[]; exactKop?: string[] }
 export interface Expense {
+  exact?: true;
   id: string;
   title: string;
   amountKop: string;

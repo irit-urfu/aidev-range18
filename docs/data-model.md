@@ -18,7 +18,7 @@
 | B-04 `rosters` | `trip_id → trips`, `locked_at`, `next_position` | Один состав на поездку. `locked_at` заполнено при фиксации. Новые позиции возрастают, существующий порядок стабилен |
 | B-04 `members` | `id`, `trip_id → rosters`, `account_id → accounts` или `NULL`, `display_name`, `name_key`, `position` | Уникальны `(trip_id,name_key)`, `(trip_id,position)` и ненулевой `(trip_id,account_id)`. Создатель всегда первый, с аккаунтом и позицией `1` |
 | B-05 `expenses` | `id`, `trip_id → trips`, `payer_id → members`, `title`, `amount_kop` | `amount_kop > 0`, целые копейки. Плательщик с аккаунтом в этой поездке, его ID не меняется. Название после trim непустое |
-| B-05 `expense_members` | `trip_id`, `expense_id → expenses`, `member_id → members` | Уникальный ключ `(expense_id,member_id)`. Каждый расход связан хотя бы с одним участником разделения |
+| B-05 `expense_members` | `trip_id`, `expense_id → expenses`, `member_id → members`, `exact_kop numeric NULL` (004, у всех выбранных NULL при делении поровну, иначе положительные целые копейки) | Уникальный ключ `(expense_id,member_id)`. Каждый расход связан хотя бы с одним участником разделения |
 | B-06 `shared_plan_links` | `token_hash`, `trip_id → trips` | Уникальный хеш. Фикстура действительной ссылки. При удалении поездки старая ссылка недоступна |
 | Интегратор `idempotent_requests` | `actor_account_id`, область операции, `operation_key`, отпечаток входных данных, ID ресурса | Уникальна тройка аккаунт, область, ключ. Регистрация попытки в той же транзакции. Одновременный повтор ключа ждёт исходную операцию и читает её результат |
 
@@ -70,6 +70,7 @@
 | `amountKop` | `bigint` | Положительная сумма `expenses.amount_kop` в копейках. Преобразование строки копеек выполняет вызывающий слой |
 | `payerId` | `string` | `expenses.payer_id`, присутствует в составе. Может отсутствовать среди выбранных |
 | `rosterMemberIds` | `readonly string[]` | Уникальные `members.id` этой поездки в зафиксированном порядке состава |
+| `exactKop?` | `readonly bigint[]` | Точные суммы в порядке memberIds, проверка длины, положительности и итога. При нарушении INVALID_SHARES |
 | `memberIds` | `readonly string[]` | Непустое подмножество состава без повторов из `expense_members`. Порядок переданных ID произвольный |
 
 ID внутри расчёта используются как строки для сравнения на равенство. Проверка формата входных UUID и принадлежности данных одному снимку выполняется на границе компонента вызывающим слоем.

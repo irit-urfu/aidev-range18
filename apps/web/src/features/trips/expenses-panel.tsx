@@ -14,6 +14,8 @@ export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
 }) {
   const { trip, roster, expenses, access } = view;
   const [form, setForm] = useState<ExpenseForm>();
+  const [exact, setExact] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<Expense>();
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const keys = useAttemptKey();
@@ -30,11 +32,17 @@ export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
     if (!title) invalid.title = "Введите название расхода";
     if (!amountKop) invalid.amountKop = "Введите положительную сумму с точностью до копейки";
     if (!memberIds.length) invalid.memberIds = "Выберите участников разделения";
+    const exactKop = exact ? memberIds.map((id) => parseAmount(String(data.get("share-" + id) ?? "")) ?? "") : undefined;
+    if (exactKop?.includes("")) {
+      invalid.exactKop = "Введите положительную долю каждого участника с точностью до копейки";
+    } else if (exactKop?.length && amountKop && exactKop.reduce((sum, value) => sum + BigInt(value), 0n) !== BigInt(amountKop)) {
+      invalid.exactKop = "Сумма долей должна совпадать с суммой расхода";
+    }
     setLocalErrors(invalid);
-    if (!title || !amountKop || !memberIds.length) {
+    if (!title || !amountKop || !memberIds.length || invalid.exactKop) {
       return;
     }
-    const input = { title, amountKop, memberIds };
+    const input = { title, amountKop, memberIds, exactKop };
     const editing = form?.editing;
     void act(
       () => editing
@@ -47,6 +55,8 @@ export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
   function openForm(editing?: Expense) {
     setLocalErrors({});
     keys.clear();
+    setExact(Boolean(editing?.exact));
+    setSelected(editing ? editing.shares.map((share) => share.memberId) : roster.members.map(({ id }) => id));
     setForm({ editing });
   }
 
@@ -73,11 +83,28 @@ export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
         <legend>Участники разделения</legend>
         {roster.members.map(({ id, name }) => <label key={id}>
           <input type="checkbox" name="members" value={id}
-            defaultChecked={form.editing ? form.editing.shares.some((share) => share.memberId === id) : true} />
+            checked={selected.includes(id)}
+            onChange={(event) => setSelected(event.target.checked ? [...selected, id] : selected.filter((item) => item !== id))} />
           {name}
         </label>)}
       </fieldset>
       <FieldMessage id="expense-members-error" message={messages.memberIds} />
+      <label>Как разделить
+        <select value={exact ? "exact" : "equal"} onChange={(event) => setExact(event.target.value === "exact")}>
+          <option value="equal">Поровну</option>
+          <option value="exact">Точные суммы</option>
+        </select>
+      </label>
+      {exact && <div>
+        {roster.members.filter(({ id }) => selected.includes(id)).map(({ id, name }) => {
+          const previous = form.editing?.shares.find((share) => share.memberId === id);
+          return <label key={id}>Доля {name}, ₽
+            <input name={"share-" + id} inputMode="decimal" defaultValue={previous ? amountInput(previous.shareKop) : ""}
+              {...fieldAria("expense-shares-error", messages.exactKop)} />
+          </label>;
+        })}
+        <FieldMessage id="expense-shares-error" message={messages.exactKop} />
+      </div>}
       <div className="trip-actions">
         <button type="button" className="account-secondary" disabled={pending} onClick={() => setForm(undefined)}>Отмена</button>
         <button type="submit" disabled={pending}>Сохранить расход</button>

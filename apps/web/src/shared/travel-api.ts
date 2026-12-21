@@ -58,6 +58,7 @@ const errors: Record<string, string> = {
   PLACE_UNAVAILABLE: "Выберите опубликованное место из каталога города",
   INVALID_ENTRY_ORDER: "Обновите план и проверьте порядок мест",
   INVALID_AMOUNT: "Введите положительную сумму с точностью до копейки",
+  INVALID_SHARES: "Проверьте суммы участников и общий итог",
   EMPTY_SPLIT: "Выберите участников разделения",
   REQUIRED_TITLE: "Введите название расхода",
   REQUIRED_NAME: "Введите имя участника",

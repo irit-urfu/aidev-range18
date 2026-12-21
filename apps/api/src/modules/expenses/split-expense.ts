@@ -2,6 +2,7 @@ export interface SplitExpenseInput {
   readonly amountKop: bigint;
   readonly payerId: string;
   readonly rosterMemberIds: readonly string[];
+  readonly exactKop?: readonly bigint[];
   readonly memberIds: readonly string[];
 }
 
@@ -12,6 +13,7 @@ export interface ExpenseShare {
 
 export type ExpenseSplitErrorCode =
   | "INVALID_AMOUNT"
+  | "INVALID_SHARES"
   | "EMPTY_SPLIT"
   | "INVALID_ROSTER"
   | "INVALID_PAYER"
@@ -32,6 +34,7 @@ export function splitExpense({
   payerId,
   rosterMemberIds,
   memberIds,
+  exactKop,
 }: SplitExpenseInput): ExpenseShare[] {
   if (typeof amountKop !== "bigint" || amountKop <= 0n) {
     throw new ExpenseSplitError("INVALID_AMOUNT");
@@ -52,6 +55,16 @@ export function splitExpense({
   const orderedSelection = rosterMemberIds.filter((memberId) => selectedIds.has(memberId));
   if (orderedSelection.length !== memberIds.length) {
     throw new ExpenseSplitError("INVALID_MEMBER");
+  }
+
+  if (exactKop !== undefined) {
+    if (exactKop.length !== memberIds.length ||
+        exactKop.some((value) => typeof value !== "bigint" || value <= 0n) ||
+        exactKop.reduce((sum, value) => sum + value, 0n) !== amountKop) {
+      throw new ExpenseSplitError("INVALID_SHARES");
+    }
+    const byMember = new Map(memberIds.map((id, i) => [id, exactKop[i]]));
+    return orderedSelection.map((memberId) => ({ memberId, shareKop: byMember.get(memberId)! }));
   }
 
   const participantCount = BigInt(orderedSelection.length);
