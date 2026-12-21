@@ -86,7 +86,7 @@ GuestPlan   { cityName, startDate, endDate, days: { date, places: { name }[] }[]
 
 ### Внутренняя операция расчёта долей
 
-ДЗ 7 реализует серверную операцию `splitExpense(input: SplitExpenseInput): ExpenseShare[]` для [ФТ-55–58](spec.md#фт-55) и FR-043–044. [Модель](data-model.md#вход-и-результат-расчёта-долей) задаёт поля `amountKop`, `payerId`, `rosterMemberIds`, `memberIds` и строки результата. Будущий `GET /trips/{tripId}/expenses` использует результат для `Expense.shares`. Для ДЗ 7 отдельный HTTP-маршрут не нужен, поскольку операция вызывается внутри B-05 при формировании представления расхода.
+ДЗ 7 реализует серверную операцию `splitExpense(input: SplitExpenseInput): ExpenseShare[]` для [ФТ-55–58](spec.md#фт-55) и FR-043–044. [Модель](data-model.md#вход-и-результат-расчёта-долей) задаёт поля `amountKop`, `payerId`, `rosterMemberIds`, `memberIds`, необязательный `exactKop` и строки результата. `GET /trips/{tripId}/expenses` использует результат для `Expense.shares`. Для ДЗ 7 отдельный HTTP-маршрут не нужен, поскольку операция вызывается внутри B-05 при формировании представления расхода.
 
 При нарушении предусловия функция бросает `ExpenseSplitError` с полем `code`. Если условий нарушено несколько, применяется первая подходящая строка таблицы.
 
@@ -97,6 +97,7 @@ GuestPlan   { cityName, startDate, endDate, days: { date, places: { name }[] }[]
 | `INVALID_ROSTER` | `rosterMemberIds` содержит повтор ID |
 | `INVALID_PAYER` | Плательщика нет в составе |
 | `INVALID_MEMBER` | Выбранный ID повторяется или отсутствует в составе |
+| `INVALID_SHARES` | Число точных долей отличается от числа выбранных, доля не является положительным `bigint` или итог не совпадает |
 
 Ошибки функции остаются внутри B-05. Схема HTTP-ошибок описана в [разделе о сессии, версиях и ошибках](#сессия-версии-и-ошибки). Проверочные примеры для внутренней операции приведены в [T-001](../tasks/T-001.md).
 

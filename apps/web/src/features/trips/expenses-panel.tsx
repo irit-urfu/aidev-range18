@@ -15,6 +15,7 @@ export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
   const { trip, roster, expenses, access } = view;
   const [form, setForm] = useState<ExpenseForm>();
   const [exact, setExact] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<Expense>();
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
@@ -56,6 +57,7 @@ export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
     setLocalErrors({});
     keys.clear();
     setExact(Boolean(editing?.exact));
+    setDrafts(Object.fromEntries((editing?.shares ?? []).map(({ memberId, shareKop }) => [memberId, amountInput(shareKop)])));
     setSelected(editing ? editing.shares.map((share) => share.memberId) : roster.members.map(({ id }) => id));
     setForm({ editing });
   }
@@ -97,9 +99,9 @@ export function ExpensesPanel({ view, pending, act, fields, openRoster }: {
       </label>
       {exact && <div>
         {roster.members.filter(({ id }) => selected.includes(id)).map(({ id, name }) => {
-          const previous = form.editing?.shares.find((share) => share.memberId === id);
           return <label key={id}>Доля {name}, ₽
-            <input name={"share-" + id} inputMode="decimal" defaultValue={previous ? amountInput(previous.shareKop) : ""}
+            <input name={"share-" + id} inputMode="decimal" value={drafts[id] ?? ""}
+              onChange={(event) => setDrafts({ ...drafts, [id]: event.target.value })}
               {...fieldAria("expense-shares-error", messages.exactKop)} />
           </label>;
         })}
