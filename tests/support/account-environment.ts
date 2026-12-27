@@ -5,7 +5,7 @@ import { createTransport } from "nodemailer";
 import { Pool } from "pg";
 import { SMTPServer } from "smtp-server";
 
-export async function testDatabase() {
+export async function testDatabase(throughMigration?: string) {
   const url = new URL(process.env.LAB9_TEST_DATABASE_URL ?? "postgres://localhost/unset");
   if (!decodeURIComponent(url.pathname).endsWith("_test")) {
     throw new Error("LAB9_TEST_DATABASE_URL must point to a dedicated database ending in _test");
@@ -27,7 +27,9 @@ export async function testDatabase() {
   try {
     await admin.query("CREATE SCHEMA " + schema);
     const migrations = new URL("../../db/migrations/", import.meta.url);
-    for (const file of (await readdir(migrations)).filter((name) => name.endsWith(".sql")).sort()) {
+    const files = (await readdir(migrations)).filter((name) => name.endsWith(".sql")).sort();
+    for (const file of files) {
+      if (throughMigration && file > throughMigration) break;
       await pool.query(await readFile(new URL(file, migrations), "utf8"));
     }
   } catch (error) {

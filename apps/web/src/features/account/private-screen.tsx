@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { accountApi, AccountRequestError } from "../../shared/account-api.ts";
+import { TripListScreen } from "../trips/trip-list.tsx";
 
 export function PrivateScreen() {
   const [name, setName] = useState<string>();
@@ -54,6 +55,7 @@ export function PrivateScreen() {
     <>
       <h1>Мои поездки</h1>
       <p className="account-user">{name}</p>
+      <TripListScreen />
       {logoutError && <p className="account-alert" role="alert">Не удалось выйти. Попробуйте ещё раз</p>}
       <button className="account-secondary" type="button" disabled={leaving} onClick={() => { void logout(); }}>
         {leaving ? "Подождите…" : "Выйти"}

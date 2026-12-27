@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { buildApp } from "../../apps/api/src/composition.ts";
 import { mountWebsite } from "../../apps/api/src/website.ts";
 import { outboxTestKey, testDatabase, testSmtp } from "./account-environment.ts";
+import { demoSharedToken, seedMvpDemo } from "./mvp-fixtures.ts";
 
 export const standOrigin = "https://127.0.0.1:4177";
 
@@ -32,6 +33,7 @@ export async function startAccountWebStand() {
 
     const database = await testDatabase();
     cleanup.push(database.close);
+    await seedMvpDemo(database.pool);
     const smtp = await testSmtp();
     cleanup.push(smtp.close);
     const { app, runMailOnce } = buildApp({
@@ -41,7 +43,8 @@ export async function startAccountWebStand() {
 
     const requestPaths: string[] = [];
     app.addHook("onRequest", async (request) => {
-      requestPaths.push(request.url);
+      const path = request.url.split("?")[0].replace(/^(\/(?:api\/v1\/)?shared\/)[^/]+/, "$1[redacted]");
+      requestPaths.push(path);
     });
     app.get("/__test/mail", async (_request, reply) => {
       return reply.header("Cache-Control", "no-store").send(smtp.mail);
@@ -85,6 +88,7 @@ if (import.meta.main) {
   const stop = await startAccountWebStand();
   console.log(standOrigin + "/register");
   console.log(standOrigin + "/__test/mail");
+  console.log(standOrigin + "/shared/" + demoSharedToken);
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.once(signal, () => { void stop(); });
   }
