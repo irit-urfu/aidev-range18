@@ -55,4 +55,8 @@ Error: element(s) not found
 | `python checks/test_runner.py --repo <копия> --base 6f35849adfafb879ec2bdd9fafa21deded153da6 --tests <tests> --command <команда> --out <evidence.json>` | Два содержательных входа с кодом `1`. Команда красного прогона приведена выше. |
 | `python checks/run.py check <task> --stage after-e --repo <repo> --base 5435055` | `1`, шаблонная проверка отметила три присваивания тестовых значений в diff. |
 | `gitleaks git <repo> --log-opts "5435055..HEAD" --redact=100 --no-banner` | `0`, утечки в diff не обнаружены. |
+| `gitleaks git <repo> --log-opts=--all --redact=100 --no-banner` | `0`, 86 коммитов проверены, утечки не обнаружены. |
 | `python checks/run.py next <task> --stage after-e --repo <repo> --base 5435055` | `0` с Gitleaks 8.30.1. |
+| `python checks/run.py record-step <task> J <review.md> --repo <repo> --base 5435055` | `0`, записано независимое ревью. |
+| `python checks/run.py next <task> --stage package --repo <repo> --base 5435055` | `1` в первой попытке: PowerShell обернул массив результатов в объект. После восстановления массива `0`. |
+| `python checks/run.py merge-gate <task> --repo <repo> --base 5435055` | `0`, итоговая машинная проверка пакета. |
