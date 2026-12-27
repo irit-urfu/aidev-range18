@@ -85,21 +85,30 @@ test("P-01, P-02, P-04: поиск города, восстановление с
   const clear = page.getByRole("button", { name: "Очистить поиск", exact: true });
   const noResults = page.getByText("По вашему запросу ничего не найдено", { exact: true });
   await expect(search).toBeVisible();
+  await tabTo(page, search);
 
   const height = page.viewportSize()?.height ?? 900;
+  const horizontalOverflow = () => page.evaluate(() => {
+    const viewport = document.documentElement;
+    return Math.max(viewport.scrollWidth, document.body.scrollWidth) - viewport.clientWidth;
+  });
   for (const width of [320, 375, 768, 1024, 1440, 1920]) {
-    await test.step(`Список и поле поиска при ширине ${width} px`, async () => {
+    await test.step(`Список и поиск без совпадений при ширине ${width} px`, async () => {
       await page.setViewportSize({ width, height });
       await expect(search).toBeVisible();
       await expect.poll(cardPaths).toEqual(originalOrder);
-      await expect.poll(() => page.evaluate(() => {
-        const viewport = document.documentElement;
-        return Math.max(viewport.scrollWidth, document.body.scrollWidth) - viewport.clientWidth;
-      })).toBeLessThanOrEqual(0);
+      await expect.poll(horizontalOverflow).toBeLessThanOrEqual(0);
+
+      await search.fill("Осло");
+      await expect(noResults).toBeVisible();
+      await expect(clear).toBeVisible();
+      await expect(clear).toBeEnabled();
+      await expect(cards).toHaveCount(0);
+      await expect.poll(horizontalOverflow).toBeLessThanOrEqual(0);
+      await search.fill("");
     });
   }
 
-  await tabTo(page, search);
   await page.keyboard.type("  зАн  ");
   await expect.poll(cardPaths).toEqual(kazanOrder);
 
@@ -126,6 +135,11 @@ test("P-01, P-02, P-04: поиск города, восстановление с
   await tabTo(page, cards.nth(1));
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`${origin}${kazanOrder[1]}`);
+  await expect(page.getByRole("heading", { name: "Казань", exact: true })).toBeVisible();
+  const tripDates = kazanOrder[1] === firstKazan
+    ? /^12\s+июня\s+2027\s+г\.\s*—\s*14\s+июня\s+2027\s+г\.$/
+    : /^24\s+июня\s+2027\s+г\.\s*—\s*26\s+июня\s+2027\s+г\.$/;
+  await expect(page.getByText(tripDates)).toBeVisible();
 });
 
 test("P-03: в пустом списке поездок поле поиска отсутствует", async ({ page }) => {
